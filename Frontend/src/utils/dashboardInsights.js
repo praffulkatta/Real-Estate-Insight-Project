@@ -68,7 +68,7 @@ export function getGraphInsight(key, context = {}) {
 
   const map = {
     price_by_segment: {
-      summary: `${topSegment} shapes most of the city’s pricing stack.`,
+      summary: `${topSegment} shapes most of the city's pricing stack.`,
       meaning: 'This graph shows how widely prices vary within each segment, not just the average.',
       buyerTakeaway: 'Use it to see whether a segment offers predictable pricing or wide variation that needs deeper project-level checks.',
     },
@@ -88,7 +88,7 @@ export function getGraphInsight(key, context = {}) {
       buyerTakeaway: 'Use it for fast budget fit. Then drill into the areas table to find better-value localities inside each segment.',
     },
     price_distribution: {
-      summary: 'The city has a spread of pricing, not a single “normal” level.',
+      summary: 'The city has a spread of pricing, not a single normal level.',
       meaning: 'This chart helps you see whether most areas cluster around a middle band or if the market is heavily skewed by premium pockets.',
       buyerTakeaway: 'A tighter distribution makes budgeting easier. A wider one means area selection has a bigger impact on what you can afford.',
     },
@@ -131,47 +131,173 @@ export function getGraphInsight(key, context = {}) {
   }
 }
 
-export function getAreaBuyerRead(row) {
+function pushUnique(list, value) {
+  if (value && !list.includes(value)) list.push(value)
+}
+
+export function getAreaDecisionProfile(row) {
   const growth = Number(row?.trend_pct ?? 0)
   const yieldPct = Number(row?.rental_yield_pct ?? 0)
   const valueScore = Number(row?.value_score ?? 0)
-  const tier = row?.price_tier
+  const tier = row?.price_tier || '—'
+  const segment = String(row?.segment || '')
+  const price = Number(row?.price_per_sqft ?? 0)
 
-  if (valueScore >= 110 && growth >= 100) {
-    return {
-      label: 'Strong shortlist',
-      note: 'Balanced for buyers who want both appreciation potential and rental backup.',
-      tone: 'good',
-    }
-  }
+  const strengths = []
+  const concerns = []
+  let label = 'Needs comparison'
+  let tone = 'neutral'
+  let bestFor = 'balanced buyers doing shortlist comparisons'
 
-  if (growth >= 130 && tier === 'Budget') {
-    return {
-      label: 'High-growth value',
-      note: 'Worth reviewing for long-term upside with a lower entry point.',
-      tone: 'good',
-    }
+  if (growth >= 140) {
+    pushUnique(strengths, 'Strong long-term price growth')
+    label = 'Growth-led option'
+    tone = 'good'
+    bestFor = 'buyers prioritizing appreciation potential'
+  } else if (growth >= 100) {
+    pushUnique(strengths, 'Healthy long-term growth support')
+  } else if (growth > 0 && growth < 70) {
+    pushUnique(concerns, 'Growth is softer than the top-performing areas')
   }
 
   if (yieldPct >= 4) {
-    return {
-      label: 'Income-friendly',
-      note: 'More suitable for buyers who care about rental support or future leasing.',
-      tone: 'warm',
+    pushUnique(strengths, 'Solid rental support for future leasing')
+    if (tone === 'neutral') {
+      label = 'Income-friendly'
+      tone = 'warm'
+      bestFor = 'buyers who want rental backup or investor-style screening'
+    }
+  } else if (yieldPct > 0 && yieldPct < 2.8) {
+    pushUnique(concerns, 'Rental support looks limited for an income-led strategy')
+  } else if (yieldPct === 0) {
+    pushUnique(concerns, 'Rental yield data is limited or unavailable')
+  }
+
+  if (valueScore >= 105) {
+    pushUnique(strengths, 'Combines growth and rental metrics well')
+    label = 'Strong shortlist'
+    tone = 'good'
+    bestFor = 'buyers looking for balanced value before project-level checks'
+  } else if (valueScore < 65) {
+    pushUnique(concerns, 'Value signal is weaker than the city leaders')
+  }
+
+  if (tier === 'Budget') {
+    pushUnique(strengths, 'Lower entry point than premium localities')
+    if (bestFor === 'balanced buyers doing shortlist comparisons') {
+      bestFor = 'budget-aware buyers who still want upside'
     }
   }
 
-  if (tier === 'Premium' && growth < 80) {
-    return {
-      label: 'Premium but selective',
-      note: 'Check carefully whether the price premium is justified by long-term performance.',
-      tone: 'muted',
+  if (tier === 'Premium') {
+    pushUnique(concerns, 'Premium pricing needs stronger justification from livability or future demand')
+    if (tone === 'neutral') {
+      label = 'Premium but selective'
+      tone = 'muted'
+      bestFor = 'premium buyers willing to pay for location quality'
     }
   }
+
+  if (segment.includes('AFFORDABLE')) {
+    pushUnique(strengths, 'Segment fit can work for first-time buyers')
+  }
+
+  if (segment.includes('LUXURY')) {
+    pushUnique(concerns, 'Luxury inventory should be checked carefully for liquidity and resale depth')
+  }
+
+  if (price >= 15000) {
+    pushUnique(concerns, 'High ticket entry price reduces budget flexibility')
+  }
+
+  if (strengths.length === 0) {
+    pushUnique(strengths, 'Worth comparing with nearby localities on price and growth')
+  }
+
+  if (concerns.length === 0) {
+    pushUnique(concerns, 'Still needs project-level diligence on builder quality, access, and livability')
+  }
+
+  const recommendation = `${row?.area || 'This area'} looks best for ${bestFor}. ${strengths[0]}. ${concerns[0]}.`
 
   return {
-    label: 'Needs comparison',
-    note: 'Compare this area against nearby localities before deciding it is best value.',
-    tone: 'neutral',
+    label,
+    tone,
+    bestFor,
+    strengths: strengths.slice(0, 3),
+    concerns: concerns.slice(0, 3),
+    recommendation,
   }
+}
+
+export function getAreaBuyerRead(row) {
+  const profile = getAreaDecisionProfile(row)
+  return {
+    label: profile.label,
+    tone: profile.tone,
+    note: profile.strengths[0] || profile.recommendation,
+  }
+}
+
+export function summarizeAreaCollection(rows = []) {
+  const totals = { good: 0, warm: 0, muted: 0, neutral: 0 }
+
+  rows.forEach(row => {
+    const tone = getAreaDecisionProfile(row).tone
+    totals[tone] = (totals[tone] || 0) + 1
+  })
+
+  return [
+    {
+      label: 'Strong shortlists',
+      value: totals.good || 0,
+      note: 'Areas with the healthiest balance of growth and value signals in this filtered set.',
+    },
+    {
+      label: 'Income-friendly',
+      value: totals.warm || 0,
+      note: 'Useful for buyers who care about rental support as a safety net or investment angle.',
+    },
+    {
+      label: 'Premium selective',
+      value: totals.muted || 0,
+      note: 'These need stronger location or lifestyle justification before paying the premium.',
+    },
+  ]
+}
+
+export function getBuyerPlaybook(eda, stats) {
+  const growthLead = eda?.top5_appreciation?.[0]
+  const budgetLead = eda?.top5_affordable?.[0]
+  const premiumLead = eda?.top5_expensive?.[0]
+  const avgYield = stats?.rental_yield_stats?.mean
+
+  return [
+    {
+      title: 'Value Entry',
+      tone: 'good',
+      headline: budgetLead?.area || 'Affordable-led localities',
+      body: budgetLead
+        ? `${budgetLead.area} offers one of the lowest entry prices in the city, making it a practical benchmark for budget-aware buyers.`
+        : 'Use lower entry-point areas to understand where affordability starts before screening for growth.',
+    },
+    {
+      title: 'Growth Lens',
+      tone: 'neutral',
+      headline: growthLead?.area || 'Long-term growth leaders',
+      body: growthLead
+        ? `${growthLead.area} currently leads the long-term growth ranking, so it is a useful benchmark for appreciation-oriented screening.`
+        : 'Use the growth ranking to identify localities that have delivered stronger long-term appreciation.',
+    },
+    {
+      title: 'Risk Check',
+      tone: 'muted',
+      headline: premiumLead?.area || 'Premium localities',
+      body: premiumLead
+        ? `${premiumLead.area} helps define the premium pricing ceiling. Buyers should test whether that premium is justified by growth, income support, and lifestyle benefits.`
+        : avgYield != null
+          ? `Average rental yield is ${Number(avgYield).toFixed(2)}%, so buyers should compare premium pricing against realistic income support.`
+          : 'Premium markets need extra caution when pricing runs ahead of visible value support.',
+    },
+  ]
 }

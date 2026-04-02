@@ -16,6 +16,13 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.buyer-playbook {
+  margin-top: 14px;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .snapshot-card {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 100%), var(--bg-card);
   border: 1px solid var(--border);
@@ -46,6 +53,41 @@
   font-size: 13px;
   line-height: 1.55;
 }
+
+.playbook-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 100%), var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+}
+
+.playbook-kicker {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.playbook-headline {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+}
+
+.playbook-body {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.playbook-good .playbook-headline { color: var(--green); }
+.playbook-neutral .playbook-headline { color: var(--accent); }
+.playbook-muted .playbook-headline { color: var(--gold); }
 
 .two-col {
   margin-top: 14px;
@@ -123,6 +165,7 @@
 @media (max-width: 1100px) {
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .market-snapshot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .buyer-playbook { grid-template-columns: 1fr; }
   .three-col { grid-template-columns: 1fr; }
 }
 

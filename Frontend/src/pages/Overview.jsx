@@ -6,7 +6,7 @@ import {
 import { useSummary, useStats } from '../hooks/useCityData'
 import StatCard from '../components/StatCard'
 import PageHeader from '../components/PageHeader'
-import { getOverviewSignals } from '../utils/dashboardInsights'
+import { getBuyerPlaybook, getOverviewSignals } from '../utils/dashboardInsights'
 import './Overview.css'
 
 function fmt(n) {
@@ -23,6 +23,7 @@ export default function Overview({ city }) {
 
   const priceStats = eda?.price_stats || {}
   const marketSignals = getOverviewSignals(eda, stats)
+  const buyerPlaybook = getBuyerPlaybook(eda, stats)
 
   return (
     <div className="page-content animate-slide-up">
@@ -74,6 +75,16 @@ export default function Overview({ city }) {
             <div className="snapshot-label">{signal.label}</div>
             <div className="snapshot-value">{signal.value}</div>
             <p className="snapshot-note">{signal.note}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="buyer-playbook">
+        {buyerPlaybook.map(item => (
+          <div key={item.title} className={`playbook-card playbook-${item.tone}`}>
+            <div className="playbook-kicker">{item.title}</div>
+            <div className="playbook-headline">{item.headline}</div>
+            <p className="playbook-body">{item.body}</p>
           </div>
         ))}
       </div>

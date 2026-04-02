@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { ArrowUpDown, ArrowUp, ArrowDown, Filter } from 'lucide-react'
 import { useAreas } from '../hooks/useCityData'
 import PageHeader from '../components/PageHeader'
-import { getAreaBuyerRead } from '../utils/dashboardInsights'
+import { getAreaBuyerRead, getAreaDecisionProfile, summarizeAreaCollection } from '../utils/dashboardInsights'
 import './Areas.css'
 
 const SEGMENTS = ['ALL', 'LUXURY', 'PREMIUM', 'MID RANGE', 'AFFORDABLE']
@@ -30,6 +30,7 @@ export default function Areas({ city }) {
 
   const paginated = data.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
   const totalPages = Math.ceil(data.length / PAGE_SIZE)
+  const areaSummary = summarizeAreaCollection(data)
 
   function toggleSort(col) {
     if (sortBy === col) setOrder(o => (o === 'desc' ? 'asc' : 'desc'))
@@ -71,14 +72,13 @@ export default function Areas({ city }) {
 
       <div className="table-card">
         <div className="areas-summary-strip">
-          <div className="areas-summary-item">
-            <span className="areas-summary-label">Screen by</span>
-            <span className="areas-summary-value">price, long-term growth, and rental support</span>
-          </div>
-          <div className="areas-summary-item">
-            <span className="areas-summary-label">Best use</span>
-            <span className="areas-summary-value">shortlisting localities before project-level due diligence</span>
-          </div>
+          {areaSummary.map(item => (
+            <div key={item.label} className="areas-summary-item">
+              <span className="areas-summary-label">{item.label}</span>
+              <span className="areas-summary-count">{item.value}</span>
+              <span className="areas-summary-value">{item.note}</span>
+            </div>
+          ))}
         </div>
 
         <div className="table-wrap">
@@ -124,6 +124,7 @@ export default function Areas({ city }) {
               ) : (
                 paginated.map((row, i) => {
                   const buyerRead = getAreaBuyerRead(row)
+                  const profile = getAreaDecisionProfile(row)
 
                   return (
                     <tr key={row.area} className="area-row">
@@ -165,6 +166,8 @@ export default function Areas({ city }) {
                         <div className={`buyer-read buyer-read-${buyerRead.tone}`}>
                           <div className="buyer-read-label">{buyerRead.label}</div>
                           <div className="buyer-read-note">{buyerRead.note}</div>
+                          <div className="buyer-read-fit">Best for: {profile.bestFor}</div>
+                          <div className="buyer-read-watch">Watch: {profile.concerns[0]}</div>
                         </div>
                       </td>
                     </tr>
