@@ -6,6 +6,7 @@ import {
 import { useSummary, useStats } from '../hooks/useCityData'
 import StatCard from '../components/StatCard'
 import PageHeader from '../components/PageHeader'
+import { getOverviewSignals } from '../utils/dashboardInsights'
 import './Overview.css'
 
 function fmt(n) {
@@ -21,13 +22,14 @@ export default function Overview({ city }) {
   const loading = edaLoading || statsLoading
 
   const priceStats = eda?.price_stats || {}
+  const marketSignals = getOverviewSignals(eda, stats)
 
   return (
     <div className="page-content animate-slide-up">
       <PageHeader
         city={city}
         title="Overview"
-        subtitle={`Real estate intelligence for ${city.charAt(0).toUpperCase() + city.slice(1)}`}
+        subtitle={`Decision-first property dashboard for ${city.charAt(0).toUpperCase() + city.slice(1)} buyers`}
       />
 
       {/* KPI Strip */}
@@ -64,6 +66,16 @@ export default function Overview({ city }) {
           icon={Building2}
           delay={180}
         />
+      </div>
+
+      <div className="market-snapshot">
+        {marketSignals.map(signal => (
+          <div key={signal.label} className="snapshot-card">
+            <div className="snapshot-label">{signal.label}</div>
+            <div className="snapshot-value">{signal.value}</div>
+            <p className="snapshot-note">{signal.note}</p>
+          </div>
+        ))}
       </div>
 
       {/* Segment breakdown */}

@@ -36,17 +36,17 @@ export const CITIES = [
 ]
 
 export const GRAPH_LIST = [
-  { key: 'price_by_segment',    label: 'Price by Segment' },
-  { key: 'top_expensive',       label: 'Top Expensive Areas' },
-  { key: 'top_affordable',      label: 'Most Affordable' },
-  { key: 'segment_avg_price',   label: 'Avg Price / Segment' },
-  { key: 'price_distribution',  label: 'Price Distribution' },
-  { key: 'appreciation_rank',   label: '10Y Appreciation' },
-  { key: 'rental_yield',        label: 'Rental Yield' },
-  { key: 'price_vs_appreciation','label': 'Price vs Growth' },
-  { key: 'segment_pie',         label: 'Segment Mix' },
-  { key: 'value_score_top',     label: 'Best Value Areas' },
-  { key: 'heatmap',             label: 'Segment Heatmap' },
+  { key: 'price_by_segment', label: 'Pricing Range by Segment' },
+  { key: 'top_expensive', label: 'Premium Price Leaders' },
+  { key: 'top_affordable', label: 'Lower Entry-Point Areas' },
+  { key: 'segment_avg_price', label: 'Average Price by Segment' },
+  { key: 'price_distribution', label: 'City Price Distribution' },
+  { key: 'appreciation_rank', label: 'Long-Term Growth Leaders' },
+  { key: 'rental_yield', label: 'Rental Support by Segment' },
+  { key: 'price_vs_appreciation', label: 'Price vs Long-Term Growth' },
+  { key: 'segment_pie', label: 'Market Segment Mix' },
+  { key: 'value_score_top', label: 'Best Combined Value Signals' },
+  { key: 'heatmap', label: 'Segment vs Price-Tier Heatmap' },
 ]
 
 export default api
