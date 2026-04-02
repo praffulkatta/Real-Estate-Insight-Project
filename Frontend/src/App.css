@@ -1,0 +1,35 @@
+.app-layout {
+  min-height: 100vh;
+  display: flex;
+  background:
+    radial-gradient(circle at top right, rgba(255, 255, 255, 0.04), transparent 26%),
+    radial-gradient(circle at bottom left, rgba(214, 219, 226, 0.03), transparent 22%),
+    var(--bg-base);
+}
+
+.app-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 100vh;
+  overflow: auto;
+}
+
+.app-main-inner {
+  width: min(1400px, 100%);
+  margin: 0 auto;
+  padding: 18px 18px 28px;
+}
+
+@media (max-width: 900px) {
+  .app-layout {
+    flex-direction: column;
+  }
+
+  .app-main {
+    min-height: auto;
+  }
+
+  .app-main-inner {
+    padding: 14px 12px 20px;
+  }
+}
