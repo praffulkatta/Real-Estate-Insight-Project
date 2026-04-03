@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { Maximize2, X } from 'lucide-react'
 import './GraphPanel.css'
 
-export default function GraphPanel({ title, imageB64, loading }) {
+export default function GraphPanel({ title, imageB64, loading, insight }) {
   const [expanded, setExpanded] = useState(false)
 
   if (loading) {
@@ -44,6 +44,22 @@ export default function GraphPanel({ title, imageB64, loading }) {
             loading="lazy"
           />
         </div>
+        {insight ? (
+          <div className="graph-insight">
+            <div className="graph-insight-line">
+              <span className="graph-insight-label">What happened</span>
+              <p>{insight.summary}</p>
+            </div>
+            <div className="graph-insight-line">
+              <span className="graph-insight-label">Why it matters</span>
+              <p>{insight.meaning}</p>
+            </div>
+            <div className="graph-insight-line">
+              <span className="graph-insight-label">Buyer takeaway</span>
+              <p>{insight.buyerTakeaway}</p>
+            </div>
+          </div>
+        ) : null}
       </div>
 
       {/* Lightbox */}

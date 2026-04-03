@@ -1,13 +1,16 @@
 ﻿import React, { useState } from 'react'
 import { RefreshCw, LayoutGrid, Square } from 'lucide-react'
-import { useAllGraphs } from '../hooks/useCityData'
+import { useAllGraphs, useSummary, useStats } from '../hooks/useCityData'
 import GraphPanel from '../components/GraphPanel'
 import PageHeader from '../components/PageHeader'
 import { GRAPH_LIST } from '../api'
+import { getGraphInsight } from '../utils/dashboardInsights'
 import './Analytics.css'
 
 export default function Analytics({ city }) {
   const { graphs, loading, error, refetch } = useAllGraphs(city)
+  const { data: eda } = useSummary(city)
+  const { data: stats } = useStats(city)
   const [cols, setCols] = useState(2)
   const [filter, setFilter] = useState('all')
 
@@ -33,7 +36,7 @@ export default function Analytics({ city }) {
       <PageHeader
         city={city}
         title="Analytics"
-        subtitle="All generated graphs from the data pipeline"
+        subtitle="Buyer-friendly market views for pricing, growth, and rental strength"
       >
         <div className="graph-toolbar">
           {/* Category filter */}
@@ -87,6 +90,7 @@ export default function Analytics({ city }) {
             title={label}
             imageB64={graphs[key]}
             loading={loading}
+            insight={getGraphInsight(key, { eda, stats })}
           />
         ))}
       </div>

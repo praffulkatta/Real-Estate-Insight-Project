@@ -99,6 +99,60 @@
   background: rgba(0,0,0,0.15);
 }
 
+.area-recommendation {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.02);
+  display: grid;
+  gap: 8px;
+}
+
+.area-recommendation-tag {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.area-recommendation-best {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.area-recommendation-body {
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.area-recommendation-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.area-rec-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.area-rec-text {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.area-recommendation-good .area-recommendation-tag { color: var(--green); }
+.area-recommendation-warm .area-recommendation-tag { color: var(--gold); }
+.area-recommendation-muted .area-recommendation-tag { color: var(--gold); }
+.area-recommendation-neutral .area-recommendation-tag { color: var(--accent); }
+
 .no-results, .search-empty {
   margin-top: 18px;
   display: grid;
@@ -124,4 +178,5 @@
 @media (max-width: 900px) {
   .results-grid { grid-template-columns: 1fr; }
   .area-card-stats { grid-template-columns: 1fr; }
+  .area-recommendation-grid { grid-template-columns: 1fr; }
 }

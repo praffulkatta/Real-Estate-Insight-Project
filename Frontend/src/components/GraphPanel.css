@@ -47,6 +47,33 @@
   border-radius: var(--radius-sm);
 }
 
+.graph-insight {
+  display: grid;
+  gap: 12px;
+  padding: 0 14px 16px;
+}
+
+.graph-insight-line {
+  display: grid;
+  gap: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.graph-insight-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.graph-insight-line p {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
 .graph-skeleton {
   height: 220px;
   margin: 12px;
