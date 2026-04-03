@@ -4,7 +4,7 @@ FastAPI Router - Mumbai Real Estate Analytics
 All endpoints are prefixed with /mumbai
 """
 
-from fastapi import APIRouter, HTTPException, UploadFile, File, Query
+from fastapi import APIRouter, HTTPException, UploadFile, File, Query, Body
 from fastapi.responses import JSONResponse
 import pandas as pd
 import numpy as np
@@ -119,6 +119,22 @@ def search_areas(q: str = Query(..., description="Area name to search (partial m
             "query": q,
             "results": sanitize_records(results.to_dict(orient="records")),
         })
+    except Exception as e:
+        raise HTTPException(500, detail=str(e))
+
+
+@router.post("/recommend")
+def recommend_areas(payload: dict = Body(default={})):
+    try:
+        pipe = get_pipeline()
+        result = pipe.recommend_areas(
+            goal=payload.get("goal", "self_use"),
+            max_price_per_sqft=payload.get("max_price_per_sqft"),
+            segment_preference=payload.get("segment_preference"),
+            risk_appetite=payload.get("risk_appetite", "medium"),
+            limit=payload.get("limit", 8),
+        )
+        return JSONResponse(content=result)
     except Exception as e:
         raise HTTPException(500, detail=str(e))
 

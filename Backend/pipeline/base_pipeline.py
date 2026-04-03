@@ -13,7 +13,7 @@ import io
 import base64
 import warnings
 from pathlib import Path
-from typing import Optional, List
+from typing import Optional, List, Dict, Any
 import matplotlib
 matplotlib.use("Agg")  # non-interactive backend
 import matplotlib.pyplot as plt
@@ -236,6 +236,147 @@ class CityPipeline:
         cols = ["area", "segment", "price_per_sqft", "trend_pct",
                 "rental_yield_pct", "price_tier", "value_score"]
         return df[cols].sort_values("value_score", ascending=False).to_dict(orient="records")
+
+    def recommend_areas(
+        self,
+        goal: str = "self_use",
+        max_price_per_sqft: Optional[float] = None,
+        segment_preference: Optional[str] = None,
+        risk_appetite: str = "medium",
+        limit: int = 8,
+    ) -> Dict[str, Any]:
+        df = pd.DataFrame(self.feature_engineering())
+        if df.empty:
+            return {"city": self.CITY_NAME, "recommendations": []}
+
+        goal = (goal or "self_use").lower()
+        risk_appetite = (risk_appetite or "medium").lower()
+        segment_preference = (segment_preference or "").upper() or None
+
+        price_min = float(df["price_per_sqft"].min())
+        price_max = float(df["price_per_sqft"].max())
+        trend_max = float(df["trend_pct"].fillna(0).max() or 1)
+        yield_max = float(df["rental_yield_pct"].fillna(0).max() or 1)
+        value_max = float(df["value_score"].fillna(0).max() or 1)
+
+        def clamp01(value):
+            return max(0.0, min(1.0, float(value)))
+
+        if goal == "investment":
+            weights = {"budget_fit": 0.18, "growth": 0.34, "rental": 0.22, "value": 0.18, "stability": 0.08}
+        elif goal == "rental":
+            weights = {"budget_fit": 0.22, "growth": 0.10, "rental": 0.38, "value": 0.15, "stability": 0.15}
+        else:
+            weights = {"budget_fit": 0.36, "growth": 0.18, "rental": 0.08, "value": 0.13, "stability": 0.25}
+
+        risk_growth_boost = {"low": -0.08, "medium": 0.0, "high": 0.08}.get(risk_appetite, 0.0)
+        weights["growth"] = max(0.05, weights["growth"] + risk_growth_boost)
+        weights["stability"] = max(0.05, weights["stability"] - risk_growth_boost)
+
+        total_weight = sum(weights.values())
+        weights = {k: v / total_weight for k, v in weights.items()}
+
+        rows = []
+        for _, row in df.iterrows():
+            price = float(row["price_per_sqft"])
+            growth = float(row["trend_pct"]) if pd.notna(row["trend_pct"]) else 0.0
+            rental = float(row["rental_yield_pct"]) if pd.notna(row["rental_yield_pct"]) else 0.0
+            value_score = float(row["value_score"]) if pd.notna(row["value_score"]) else 0.0
+
+            if max_price_per_sqft and max_price_per_sqft > 0:
+                if price <= max_price_per_sqft:
+                    budget_fit = 1.0 - clamp01((max_price_per_sqft - price) / max(max_price_per_sqft, 1))
+                    budget_fit = 0.72 + (budget_fit * 0.28)
+                else:
+                    over = (price - max_price_per_sqft) / max(max_price_per_sqft, 1)
+                    budget_fit = max(0.0, 0.72 - over * 1.4)
+            else:
+                budget_fit = 1.0 - clamp01((price - price_min) / max(price_max - price_min, 1))
+
+            growth_score = clamp01(growth / max(trend_max, 1))
+            rental_score = clamp01(rental / max(yield_max, 1))
+            value_score_norm = clamp01(value_score / max(value_max, 1))
+
+            premium_penalty = 0.18 if row.get("price_tier") == "Premium" else 0.0
+            high_growth_bonus = 0.12 if growth >= df["trend_pct"].fillna(0).median() else 0.0
+            stability = clamp01(0.65 + rental_score * 0.25 + budget_fit * 0.20 + high_growth_bonus - premium_penalty)
+
+            segment_bonus = 0.0
+            if segment_preference:
+                segment_bonus = 0.06 if str(row["segment"]).upper() == segment_preference else -0.03
+
+            overall = (
+                budget_fit * weights["budget_fit"] +
+                growth_score * weights["growth"] +
+                rental_score * weights["rental"] +
+                value_score_norm * weights["value"] +
+                stability * weights["stability"] +
+                segment_bonus
+            )
+
+            strengths = []
+            concerns = []
+            if budget_fit >= 0.7:
+                strengths.append("Fits the current price-per-sqft budget comfortably")
+            elif budget_fit < 0.45:
+                concerns.append("Pricing sits above the current comfort budget")
+
+            if growth_score >= 0.7:
+                strengths.append("Strong long-term growth signal")
+            elif growth_score < 0.35 and growth > 0:
+                concerns.append("Growth trail is weaker than the city leaders")
+
+            if rental_score >= 0.7:
+                strengths.append("Healthy rental support if future leasing matters")
+            elif pd.notna(row["rental_yield_pct"]) and rental_score < 0.35:
+                concerns.append("Rental support is lighter than the strongest income markets")
+
+            if row.get("price_tier") == "Premium":
+                concerns.append("Premium pricing needs stronger location-level validation")
+            elif row.get("price_tier") == "Budget":
+                strengths.append("Lower entry point than premium localities")
+
+            if not strengths:
+                strengths.append("Balanced shortlist candidate for deeper area-level review")
+            if not concerns:
+                concerns.append("Needs project-level validation on builder, access, and livability")
+
+            rows.append({
+                "area": row["area"],
+                "segment": row["segment"],
+                "price_per_sqft": round(price, 2),
+                "trend_pct": round(growth, 2) if pd.notna(row["trend_pct"]) else None,
+                "rental_yield_pct": round(rental, 2) if pd.notna(row["rental_yield_pct"]) else None,
+                "price_tier": row["price_tier"],
+                "value_score": round(value_score, 2),
+                "overall_score": round(overall * 100, 1),
+                "score_breakdown": {
+                    "budget_fit": round(budget_fit * 100, 1),
+                    "growth": round(growth_score * 100, 1),
+                    "rental": round(rental_score * 100, 1),
+                    "value": round(value_score_norm * 100, 1),
+                    "stability": round(stability * 100, 1),
+                },
+                "strengths": strengths[:3],
+                "concerns": concerns[:3],
+            })
+
+        rows = sorted(rows, key=lambda item: item["overall_score"], reverse=True)
+        returned = rows[: max(1, min(limit, 20))]
+
+        summary = {
+            "goal": goal,
+            "risk_appetite": risk_appetite,
+            "segment_preference": segment_preference,
+            "max_price_per_sqft": max_price_per_sqft,
+            "total_considered": len(rows),
+        }
+
+        return {
+            "city": self.CITY_NAME,
+            "criteria": summary,
+            "recommendations": returned,
+        }
 
     # ── 6. RUN FULL PIPELINE ─────────────────────────────────────────────────
     def run(self) -> dict:

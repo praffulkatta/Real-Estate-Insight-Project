@@ -14,6 +14,7 @@ export const cityApi = (city) => ({
   getSummary:  () => api.get(`/${city}/summary`),
   getStats:    () => api.get(`/${city}/stats`),
   getAreas:    (params = {}) => api.get(`/${city}/areas`, { params }),
+  recommend:   (payload = {}) => api.post(`/${city}/recommend`, payload),
   search:      (q) => api.get(`/${city}/search`, { params: { q } }),
   getAllGraphs: () => api.get(`/${city}/graphs/all`),
   getGraph:    (name) => api.get(`/${city}/graphs/${name}`),

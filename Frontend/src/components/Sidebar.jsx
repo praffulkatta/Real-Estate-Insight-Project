@@ -1,7 +1,7 @@
 import React from 'react'
 import { NavLink } from 'react-router-dom'
 import {
-  LayoutDashboard, BarChart3, Table2, Search,
+  LayoutDashboard, BarChart3, Table2, Search, Compass,
   Upload, Settings, Building2, ChevronRight
 } from 'lucide-react'
 import { CITIES } from '../api'
@@ -9,6 +9,7 @@ import './Sidebar.css'
 
 const NAV = [
   { to: 'overview',  icon: LayoutDashboard, label: 'Overview'   },
+  { to: 'recommend', icon: Compass,          label: 'Find My Area' },
   { to: 'graphs',    icon: BarChart3,        label: 'Analytics'  },
   { to: 'areas',     icon: Table2,           label: 'Areas Data' },
   { to: 'search',    icon: Search,           label: 'Search'     },

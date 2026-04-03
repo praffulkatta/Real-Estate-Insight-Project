@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Routes, Route, Navigate, useNavigate, useParams } from 'react-router-dom'
 import Sidebar from './components/Sidebar'
 import Overview from './pages/Overview'
+import RecommendPage from './pages/RecommendPage'
 import Analytics from './pages/Analytics'
 import Areas from './pages/Areas'
 import SearchPage from './pages/SearchPage'
@@ -23,6 +24,7 @@ function CityLayout() {
         <div className="app-main-inner">
           <Routes>
             <Route path="overview" element={<Overview city={city} />} />
+            <Route path="recommend" element={<RecommendPage city={city} />} />
             <Route path="graphs"   element={<Analytics city={city} />} />
             <Route path="areas"    element={<Areas city={city} />} />
             <Route path="search"   element={<SearchPage city={city} />} />

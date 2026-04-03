@@ -94,3 +94,23 @@ export function useSearch(city, query) {
 
   return { results, loading }
 }
+
+export function useRecommendations(city, payload) {
+  const [data, setData] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(null)
+
+  const payloadKey = JSON.stringify(payload || {})
+
+  useEffect(() => {
+    if (!city || !payload) return
+    setLoading(true)
+    setError(null)
+    cityApi(city).recommend(payload)
+      .then(r => setData(r.data))
+      .catch(e => setError(e.message))
+      .finally(() => setLoading(false))
+  }, [city, payloadKey])
+
+  return { data, loading, error }
+}
